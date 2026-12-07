@@ -95,6 +95,7 @@ Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
 Write-Host ""
 Write-Host "Access token (enter it once on each device): $token" -ForegroundColor Yellow
 Write-Host "Keep this window open. Press Ctrl+C to stop." -ForegroundColor DarkGray
+Write-Host "(Next.js may warn that 'next start' does not work with output: standalone. That build setting is for the desktop app; this server works anyway.)" -ForegroundColor DarkGray
 Write-Host ""
 
 # 5. Serve on all interfaces (Windows may ask to allow Node.js through the firewall: allow Private networks).
