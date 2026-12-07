@@ -1075,7 +1075,7 @@ function SessionsSidebar() {
 					{/* Settings entry (settings-app wave): same row language as
 					    New session — quiet, bottom-pinned, opens the centered
 					    dialog (also mod+, in the keyboard registry). */}
-					<div className="px-3 pb-3 pt-1">
+					<div className="flex items-center justify-between px-3 pb-3 pt-1">
 						<Hint label="Settings" action="open-settings" side="right">
 							<button
 								type="button"
@@ -1087,6 +1087,7 @@ function SessionsSidebar() {
 								Settings
 							</button>
 						</Hint>
+						<SwitchServerLink />
 					</div>
 				</div>
 
@@ -1222,6 +1223,28 @@ function SessionsSidebar() {
 				/>
 			</aside>
 		</>
+	);
+}
+
+/** Native mobile shell (mobile/, Capacitor): its user agent carries
+ * "LearnHarnessMobile". The link returns to the shell's own connect screen
+ * (bundled at the WebView's local origin) to pick another computer. */
+function SwitchServerLink() {
+	const [target, setTarget] = useState<string | null>(null);
+	useEffect(() => {
+		const ua = navigator.userAgent;
+		if (!ua.includes("LearnHarnessMobile")) return;
+		setTarget(/iPhone|iPad|iPod|Macintosh/.test(ua) ? "capacitor://localhost/?change=1" : "https://localhost/?change=1");
+	}, []);
+	if (!target) return null;
+	return (
+		<a
+			href={target}
+			data-testid="switch-server"
+			className="rounded-md px-2 py-1.5 text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+		>
+			Switch server
+		</a>
 	);
 }
 

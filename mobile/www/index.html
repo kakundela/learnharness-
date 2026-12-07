@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>LearnHarness</title>
+<style>
+	:root { color-scheme: dark; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+	* { box-sizing: border-box; }
+	body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: #141414; color: #e6e6e6;
+		padding: calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 24px); }
+	main { width: min(100%, 24rem); display: grid; gap: 14px; }
+	img { width: 64px; height: 64px; border-radius: 14px; }
+	h1 { font-size: 1.3rem; margin: 0; font-weight: 600; }
+	p { margin: 0; font-size: .8rem; line-height: 1.6; color: #a3a3a3; }
+	label { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: #a3a3a3; }
+	input { width: 100%; font: inherit; font-size: 16px; padding: 12px; border-radius: 10px; border: 1px solid #3a3a3a; background: #1c1c1c; color: #e6e6e6; }
+	button { font: inherit; font-size: 15px; padding: 12px; border-radius: 10px; border: 0; background: #e6e6e6; color: #141414; }
+	button.secondary { background: transparent; color: #a3a3a3; border: 1px solid #3a3a3a; }
+	button:disabled { opacity: .5; }
+	.error { color: #f87171; }
+	[hidden] { display: none !important; }
+	code { color: #e6e6e6; }
+</style>
+</head>
+<body>
+<main>
+	<img src="icon.png" alt="">
+	<section id="connecting" hidden>
+		<h1>LearnHarness</h1>
+		<p>Connecting to <code id="connecting-url"></code>…</p>
+		<p style="margin-top:14px"><button class="secondary" id="change" type="button">Change server</button></p>
+	</section>
+	<form id="form" novalidate hidden>
+		<div style="display:grid;gap:14px">
+			<h1>Connect to your LearnHarness</h1>
+			<p>LearnHarness runs on your own computer. Enter the address shown on that computer, for example
+				<code>https://my-pc.tail1234.ts.net</code> (Tailscale) or <code>http://192.168.1.20:3000</code> (same Wi-Fi).</p>
+			<label for="url">Server address</label>
+			<input id="url" type="text" inputmode="url" autocomplete="url" autocapitalize="off" autocorrect="off" spellcheck="false" required placeholder="https://my-pc.tail1234.ts.net">
+			<p class="error" id="error" role="alert" hidden></p>
+			<button id="connect" type="submit">Connect</button>
+		</div>
+	</form>
+</main>
+<script>
+	const KEY = "lh-server-url";
+	const $ = (id) => document.getElementById(id);
+	const params = new URLSearchParams(location.search);
+
+	/** "my-pc:3000" → "http://my-pc:3000"; only http(s) URLs pass. */
+	function normalize(raw) {
+		let text = raw.trim();
+		if (!/^[a-z]+:\/\//i.test(text)) text = (/\.ts\.net(\/|:|$)/i.test(text) ? "https://" : "http://") + text;
+		const url = new URL(text);
+		if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error("Use an http:// or https:// address.");
+		return url.origin;
+	}
+
+	/** Reachable? An opaque no-cors response is enough; a network error is not. */
+	async function reachable(origin) {
+		const controller = new AbortController();
+		const timer = setTimeout(() => controller.abort(), 8000);
+		try {
+			await fetch(origin + "/manifest.webmanifest", { mode: "no-cors", cache: "no-store", signal: controller.signal });
+			return true;
+		} catch {
+			return false;
+		} finally {
+			clearTimeout(timer);
+		}
+	}
+
+	function showForm(message) {
+		$("connecting").hidden = true;
+		$("form").hidden = false;
+		$("url").value = localStorage.getItem(KEY) || "";
+		$("error").hidden = !message;
+		$("error").textContent = message || "";
+	}
+
+	async function go(origin) {
+		$("form").hidden = true;
+		$("connecting").hidden = false;
+		$("connecting-url").textContent = origin;
+		if (!(await reachable(origin))) {
+			showForm("Could not reach " + origin + ". Is LearnHarness running on your computer, and is this phone on the same Wi-Fi or Tailscale?");
+			return;
+		}
+		if (!$("connecting").hidden) location.replace(origin + "/");
+	}
+
+	$("change").addEventListener("click", () => showForm());
+	$("form").addEventListener("submit", async (event) => {
+		event.preventDefault();
+		let origin;
+		try {
+			origin = normalize($("url").value);
+		} catch (error) {
+			showForm(error instanceof Error && error.message.startsWith("Use") ? error.message : "That is not a valid address.");
+			return;
+		}
+		localStorage.setItem(KEY, origin);
+		await go(origin);
+	});
+
+	const saved = localStorage.getItem(KEY);
+	if (saved && !params.has("change")) go(saved);
+	else showForm();
+</script>
+</body>
+</html>

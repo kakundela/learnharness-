@@ -38,6 +38,6 @@ export const config = {
 	matcher: [
 		"/api",
 		"/api/((?!plugins/[^/]+/documents/markdown/?$).*)",
-		"/((?!api/|api$|_next/static/|_next/image|favicon\\.ico$).*)",
+		"/((?!api/|api$|_next/static/|_next/image|favicon\\.ico$|manifest\\.webmanifest$|app-icons/).*)",
 	],
 };

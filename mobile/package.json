@@ -1,0 +1,19 @@
+{
+	"name": "learnharness-mobile",
+	"version": "0.1.0",
+	"private": true,
+	"license": "AGPL-3.0-only",
+	"description": "Native Android/iOS shell for LearnHarness: connects to a LearnHarness server running on your own computer.",
+	"scripts": {
+		"sync": "cap sync",
+		"android:apk": "cap sync android && cd android && ./gradlew assembleDebug"
+	},
+	"dependencies": {
+		"@capacitor/android": "^9.1.0",
+		"@capacitor/core": "^9.1.0",
+		"@capacitor/ios": "^9.1.0"
+	},
+	"devDependencies": {
+		"@capacitor/cli": "^9.1.0"
+	}
+}

@@ -19,6 +19,10 @@ const prose = Source_Sans_3({ subsets: ["latin"], variable: "--font-sans3" });
 export const metadata: Metadata = {
 	title: "Learning Harness",
 	description: "A teacher agent with a memory — sessions, quizzes, and a knowledge graph of what you know.",
+	// Mobile port: home-screen install on iOS (Safari ignores most of the
+	// web manifest and reads these instead).
+	appleWebApp: { capable: true, title: "LearnHarness", statusBarStyle: "black" },
+	icons: { apple: "/app-icons/apple-touch-icon.png" },
 };
 
 // Mobile port: fill the whole screen under the notch / home indicator (the

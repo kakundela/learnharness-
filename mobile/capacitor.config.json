@@ -1,0 +1,12 @@
+{
+	"appId": "io.github.kakundela.learnharness",
+	"appName": "LearnHarness",
+	"webDir": "www",
+	"backgroundColor": "#141414",
+	"appendUserAgent": "LearnHarnessMobile",
+	"server": {
+		"androidScheme": "https",
+		"cleartext": true,
+		"allowNavigation": ["*"]
+	}
+}
