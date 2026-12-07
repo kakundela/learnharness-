@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
+import { remoteAPIRefusal } from "./remote-access.ts";
 
 /** Browser-only mode: `next dev` / `next start` without the desktop shell's
  * per-launch secret. */
@@ -57,8 +58,24 @@ export function browserHostAllowed(host: string | null, env: Record<string, stri
 /** Shared by Proxy and the streamed document route that deliberately bypasses
  * Proxy's truncated body clone. Check before any route-specific work. */
 export function apiRequestRefusal(request: Request, env: Record<string, string | undefined> = process.env): string | undefined {
-	if (browserOnlyMode(env)) return browserAPIRefusal(request, env);
+	// Remote access (LH_REMOTE_TOKEN) adds a sign-in on top of the browser
+	// checks; it never applies to the desktop shell, which has its own secret.
+	if (browserOnlyMode(env)) return browserAPIRefusal(request, env) ?? remoteAPIRefusal(request, env);
 	if (!desktopAPIAuthorized(request.headers, env)) return "Desktop API access requires the trusted LearnHarness window.";
+}
+
+/** Origin equals this request's own origin. With remote access on
+ * (LH_REMOTE_TOKEN), an HTTPS front proxy on the SAME host name (e.g.
+ * `tailscale serve`) also counts: the page's origin is https://host while
+ * this server sees http://host. Same host is required (and Host is already
+ * allow-listed), so a foreign site still cannot pass; no forwarded header
+ * is trusted. */
+function sameOrigin(origin: string, request: Request, env: Record<string, string | undefined>): boolean {
+	const own = subscriptionRequestOrigin(request);
+	if (own === undefined) return false;
+	if (origin === own) return true;
+	if (!env.LH_REMOTE_TOKEN?.trim()) return false;
+	return own.startsWith("http://") && origin === `https://${own.slice("http://".length)}`;
 }
 
 const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
@@ -73,7 +90,7 @@ export function browserAPIRefusal(request: Request, env: Record<string, string |
 	if (READ_METHODS.has(request.method.toUpperCase())) return;
 	const site = request.headers.get("sec-fetch-site");
 	const origin = request.headers.get("origin");
-	if ((site !== null && site !== "same-origin") || (origin !== null && origin !== subscriptionRequestOrigin(request))) {
+	if ((site !== null && site !== "same-origin") || (origin !== null && !sameOrigin(origin, request, env))) {
 		return "Cross-site requests to the LearnHarness API are not allowed.";
 	}
 }

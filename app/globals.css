@@ -4,6 +4,9 @@
 @source not inline("container");
 
 @custom-variant dark (&:is(.dark *));
+/* Phone-sized viewport (mobile port). Mirrors COMPACT_MAX_WIDTH in
+   components/use-compact.ts — keep in sync. */
+@custom-variant compact (@media (max-width: 767px));
 
 /*
  * THE SKIN — wave 5. Design tokens, the single place to restyle the app.
@@ -852,4 +855,13 @@ body {
 	background-color: var(--accent);
 	outline: 1px solid var(--border);
 	border-radius: 0.25rem;
+}
+
+/* Mobile port: safe-area insets (notch, home indicator) for full-bleed
+   surfaces. Zero on desktop browsers and in Electron. */
+.lh-safe-top {
+	padding-top: env(safe-area-inset-top);
+}
+.lh-safe-bottom {
+	padding-bottom: env(safe-area-inset-bottom);
 }
